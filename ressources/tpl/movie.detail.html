@@ -37,32 +37,23 @@ div#container {
 		</div>
 	</div>
 	<div class="mainCol">
-		<div>
-			<div class="title">${MOVIE_TITLE}</div>
-			<div class="original_title">${MOVIE_ORIGINAL_TITLE}</div>
+		<h1 class="title">${MOVIE_TITLE}</h1>
+		<div class="original_title">${MOVIE_ORIGINAL_TITLE}</div>
+		<ul class="meta">
+			<li class="rating">${MOVIE_RATING}</li>
+			<li>${MOVIE_RELEASE_DATE}</li>
+			<li>${MOVIE_DURATION}</li>
+			<li><a class="imdb" href="https://www.imdb.com/title/${MOVIE_IMDB_ID}/" target="_blank" rel="noopener">IMDb</a></li>
+		</ul>
+		<div class="genre">${MOVIE_GENRES}</div>
+		<p class="synopsis">${MOVIE_SYNOPSIS}</p>
+		<div class="job directing">
+			<h2>#{movie.detail.directing}</h2>
+			<ul>${MOVIE_DIRECTING}</ul>
 		</div>
-		<div class="info">
-			<div>${MOVIE_RELEASE_DATE}</div>
-			<div class="separator"></div>
-			<div>${MOVIE_DURATION}</div>
-			<div class="separator"></div>
-			<div class="rating">${MOVIE_RATING}</div>
-			<div class="separator"></div>
-			<div>
-				<a href="http://www.imdb.com/title/${MOVIE_IMDB_ID}/" target="_blank">IMDb</a>
-			</div>
-			<div class="genre">${MOVIE_GENRES}</div>
-		</div>
-		<div class="more">
-			<div class="cast">
-				<div class="job">
-					<span>#{movie.detail.cast}</span>${MOVIE_CAST}
-				</div>
-				<div class="job">
-					<span>#{movie.detail.directing}</span>${MOVIE_DIRECTING}
-				</div>
-			</div>
-			<div class="synopsis">${MOVIE_SYNOPSIS}</div>
+		<div class="job">
+			<h2>#{movie.detail.cast}</h2>
+			<ul>${MOVIE_CAST}</ul>
 		</div>
 		<div class="codec">${MOVIE_CODECS}</div>
 	</div>

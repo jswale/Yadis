@@ -29,7 +29,7 @@ echo '{"backdrops":[]}' > cache/movies/$ID/images.json
 echo '{"results":[{"id":1}]}' > cache/movies/$ID/search.json
 req "folder" "$U"; has 'T &lt;script&gt;'; has 'Test &lt;b&gt; &amp; co'
 req "codec (ffmpeg)" "$U?action=rc&$FILE"; cat cache/movies/$ID/codec.json; echo
-req "detail" "$U?action=d&$FILE"; has '720p'; has 'C (N)'
+req "detail" "$U?action=d&$FILE"; has '720p'; has '<b>N</b><small>C</small>'
 req "viewed" "$U?action=sv&$FILE"; ls cache/movies/$ID/viewed.json
 req "build index" "$U?action=bi"; req "categories" "$U?action=sc"; has 'Action (1)'
 req "category" "$U?action=sc&id=28"; has 'T &lt;script&gt;'

@@ -7,8 +7,6 @@ class MovieHelper {
 	const CAST_FILE = "cast.json";
 	const DETAIL_FILE = "detail.json";
 	const IMAGES_FILE = "images.json";
-	const KEYWORDS_FILE = "keywords.json";
-	const TRAILERS_FILE = "trailers.json";
 	const TRANSLATIONS_FILE = "translations.json";
 	const CODEC_FILE = "codec.json";
 
@@ -23,6 +21,18 @@ class MovieHelper {
 
 	public function __construct() {
 		$this->_tmdb = new TMDb(Config::get('TMDB_API_KEY'),	self::DEFAULT_LANGUAGE, FALSE, TMDb::API_SCHEME_SSL);
+
+		$file = Config::get('CACHE_VIDEO_PATH') . DIRECTORY_SEPARATOR . 'tmdb.json';
+		$config = is_file($file) && filemtime($file) > time() - 86400 ? json_decode(file_get_contents($file), true) : null;
+		if (empty($config['images']) && Config::getInstance()->isOnline()) {
+			$config = $this->_tmdb->getConfiguration();
+			if (!empty($config['images'])) {
+				FileUtils::saveJson(Config::get('CACHE_VIDEO_PATH'), 'tmdb.json', $config);
+			}
+		}
+		if (!empty($config['images'])) {
+			$this->_tmdb->setConfig($config);
+		}
 	}
 
 	public static function getInstance() {
@@ -67,7 +77,7 @@ class MovieHelper {
 	 * @param boolean $cleanBefore
 	 * @return string
 	 */
-	public function getMoviePosterDisplay($fileInfo, $cleanBefore = false) {
+	public function getMoviePosterDisplay($fileInfo, $cleanBefore = false, $fetch = false) {
 		// Suppression des données précédentes
 		if ($cleanBefore) {
 			$this->cleanData($fileInfo);
@@ -76,6 +86,11 @@ class MovieHelper {
 		// Recherche du détail en cache
 		if ($this->isFileCached($fileInfo, self::DETAIL_FILE)) {
 			return MovieDisplayHelper::getInstance()->getMoviePoster($fileInfo);
+		}
+
+		// Anything that needs TMDb is left to a background request, so that the page is not blocked
+		if (!$fetch && Config::getInstance()->isOnline() && $this->needsFetch($fileInfo)) {
+			return MovieDisplayHelper::getInstance()->getLoadingMoviePoster($fileInfo);
 		}
 
 		// Recherche du resultat de recherche en cache
@@ -87,12 +102,25 @@ class MovieHelper {
 		$results = $search["results"];
 		if (count($results) == 0) {
 			return MovieDisplayHelper::getInstance()->getUnknownMoviePoster($fileInfo);
-		} else if (count($results) == 1) {
-			$this->saveMovie($fileInfo, $results[0]["id"]);
+		} else if (!empty($search["picked"])) {
+			$this->saveMovie($fileInfo, $search["picked"]);
 			return MovieDisplayHelper::getInstance()->getMoviePoster($fileInfo);
 		} else {
 			return MovieDisplayHelper::getInstance()->getMoviePosterTmp($fileInfo, count($results));
 		}
+	}
+
+	/**
+	 * No search yet, or a single match whose data is still to be downloaded
+	 * @param FileInfo $fileInfo
+	 * @return boolean
+	 */
+	private function needsFetch($fileInfo) {
+		if (!$this->isFileCached($fileInfo, self::SEARCH_FILE)) {
+			return true;
+		}
+		$search = $this->loadData($fileInfo, self::SEARCH_FILE);
+		return !$this->isSearchCurrent($search) || !empty($search["picked"]);
 	}
 
 	/**
@@ -117,21 +145,24 @@ class MovieHelper {
 	 * @param FileInfo $fileInfo
 	 */
 	public function getOrSearch($fileInfo, $alias=null) {
-		$search = null;
-		if (is_null($alias) && $this->isFileCached($fileInfo, self::SEARCH_FILE)) {
-			$search = $this->loadData($fileInfo, self::SEARCH_FILE);
-		} else {
-			if(Config::getInstance()->isOnline()) {
-				$search = $this->getTMDb()->searchMovie(is_null($alias) ? FileUtils::cleanFileName($fileInfo->getName()) : $alias);
-				if(!isset($search["results"])) {
-					return false;
-				}
-				$this->saveData($fileInfo, $search, self::SEARCH_FILE);
-			} else {
-				return false;
-			}
+		$cached = is_null($alias) && $this->isFileCached($fileInfo, self::SEARCH_FILE) ? $this->loadData($fileInfo, self::SEARCH_FILE) : false;
+		if (false !== $cached && $this->isSearchCurrent($cached)) {
+			return $cached;
 		}
+		if (!Config::getInstance()->isOnline()) {
+			return $cached;
+		}
+
+		$search = is_null($alias) ? TitleMatcher::search($this->getTMDb(), $fileInfo->getName()) : $this->getTMDb()->searchMovie($alias);
+		if(!isset($search["results"])) {
+			return $cached;
+		}
+		$this->saveData($fileInfo, $search, self::SEARCH_FILE);
 		return $search;
+	}
+
+	private function isSearchCurrent($search) {
+		return ($search["parser"] ?? 0) >= TitleMatcher::VERSION;
 	}
 
 	/**
@@ -161,7 +192,7 @@ class MovieHelper {
 		$filename = $fileInfo->getName();
 
 		$toolkit = new PHPVideoToolkit($this->getConfig()->getCacheFolder(MEDIA_VIDEO));
-		$toolkit->setInputFile(ActionResolver::getInstance()->getKey(ActionResolver::KEY_FULL_PATH) . ($path == DIRECTORY_SEPARATOR ? '' : DIRECTORY_SEPARATOR) . $filename);
+		$toolkit->setInputFile(is_file($path) ? $path : ActionResolver::getInstance()->getKey(ActionResolver::KEY_FULL_PATH) . ($path == DIRECTORY_SEPARATOR ? '' : DIRECTORY_SEPARATOR) . $filename);
 		$data = $toolkit->getFileInfo();
 		$toolkit->reset();
 		$this->saveData($fileInfo, $data, self::CODEC_FILE);
@@ -206,13 +237,6 @@ class MovieHelper {
 
 		$movieCast = $this->getTMDb()->getMovieCast($id);
 		$this->saveData($fileInfo, $movieCast, self::CAST_FILE);
-
-		$movieKeywords = $this->getTMDb()->getMovieKeywords($id);
-		$this->saveData($fileInfo, $movieKeywords, self::KEYWORDS_FILE);
-
-		$movieTrailers = $this->getTMDb()
-		->getMovieTrailers($id, self::DEFAULT_LANGUAGE);
-		$this->saveData($fileInfo, $movieTrailers, self::TRAILERS_FILE);
 
 		$movieImages = $this->getTMDb()->getMovieImages($id, FALSE);
 		foreach ($movieImages["backdrops"] as $movieImage) {

@@ -186,7 +186,7 @@ class ActionResolver {
 
 		$action = $_REQUEST[self::ARGS_ACTION];
 		$needsFile = array(ACTION_CHOOSE, ACTION_DISCONNECT, ACTION_REFRESH, ACTION_REFRESH_CODEC, ACTION_DETAIL,
-				ACTION_DETAIL_SEARCH, ACTION_DETAIL_CHOOSE, ACTION_DETAIL_SWITCH_VIEWED);
+				ACTION_DETAIL_SEARCH, ACTION_DETAIL_CHOOSE, ACTION_DETAIL_SWITCH_VIEWED, ACTION_POSTER);
 		if(is_null($fileInfo) && in_array($action, $needsFile)) {
 			return;
 		}
@@ -198,6 +198,11 @@ class ActionResolver {
 
 		// Traitement des actions
 		switch ($action) {
+			case ACTION_POSTER:
+				// Fetched in the background by the page: do not hold the session lock while TMDb answers
+				session_write_close();
+				die(MovieHelper::getInstance()->getMoviePosterDisplay($fileInfo, false, true));
+
 			case ACTION_CHOOSE:
 				MovieHelper::getInstance()->saveMovie($fileInfo, $sourceId);
 				Utils::jump(Config::get('INDEX_FILE'),  array_merge(ActionResolver::getInstance()->getUrlArgs(), array(ActionResolver::ARGS_ACTION => ACTION_DETAIL), $fileInfo->getUrlArgs()));

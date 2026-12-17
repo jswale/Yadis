@@ -1,5 +1,19 @@
 <!-- BEGIN TEMPLATE : footer -->
 </div>
+<script type="text/javascript">
+// Load the missing movies one at a time: leaving the page only waits for the current one
+(async function () {
+	for (const item of document.querySelectorAll('[data-poster]')) {
+		try {
+			const html = await (await fetch(item.dataset.poster)).text();
+			// anything else (error page, login form) keeps the placeholder
+			if (html.includes('class="media_item') && !html.includes('<body')) {
+				item.outerHTML = html;
+			}
+		} catch (e) {}
+	}
+}());
+</script>
 </body>
 </html>
 <!-- END TEMPLATE : footer -->

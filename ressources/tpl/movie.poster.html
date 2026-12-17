@@ -1,10 +1,10 @@
 <!-- BEGIN TEMPLATE : movie.poster -->
 <div class="media_item shadow">
-	<a name="${FILE_NAME}"/>
-	<div class="file">${FILE_NAME}</div>
+	<a name="${FILE_NAME}"></a>
+	<div class="file" title="${FILE_NAME}">${FILE_NAME}</div>
 	<div class="poster">
 		<a href="${ACTION_DETAIL_URL}">
-			<img class="shadow" src="${POSTER_SRC}" />
+			<img class="shadow" src="${POSTER_SRC}" alt="${MOVIE_TITLE}" loading="lazy" />
 			<div class="movieStatus ${MOVIE_VIEWED}"></div>
 		</a>
 	</div>

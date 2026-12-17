@@ -28,6 +28,18 @@ class MovieDisplayHelper {
 	}
 
 	/**
+	 * Placeholder replaced by the footer script
+	 * @param FileInfo $fileInfo
+	 * @return string
+	 */
+	public function getLoadingMoviePoster($fileInfo) {
+		return TplManager::format("movie.poster.loading", array(
+				"FILE_NAME" => h($fileInfo->getName()),
+				"POSTER_URL" => h(Utils::getUrl(Config::get('INDEX_FILE'), array_merge(ActionResolver::getInstance()->getUrlArgs(), array(ActionResolver::ARGS_ACTION => ACTION_POSTER), $fileInfo->getUrlArgs())))
+		));
+	}
+
+	/**
 	 * @param FileInfo $fileInfo
 	 * @return string
 	 */
@@ -82,7 +94,7 @@ class MovieDisplayHelper {
 		return TplManager::format("movie.poster", array(
 				"FILE_NAME" => h($fileInfo->getName()),
 				"MOVIE_VIEWED" => $viewed ? "viewed" : "",
-				"POSTER_SRC" => $this->getImagePath($fileInfo, $movieDetail["poster_path"], "w92"),
+				"POSTER_SRC" => $this->getImagePath($fileInfo, $movieDetail["poster_path"], "w185"),
 				"MOVIE_TITLE" => h($movieDetail["title"]),
 				"MOVIE_DATE" => $this->getYear($movieDetail["release_date"]),
 				"MOVIE_GENRES" => implode(", ", $genres),
@@ -151,16 +163,16 @@ class MovieDisplayHelper {
 		$casts = array();
 		foreach ($castDetail["cast"] ?? array() as $cast) {
 			if(count($casts) == 7) {
-				array_push($casts, "...");
+				array_push($casts, "<li>…</li>");
 				break;
 			}
-			array_push($casts, h($cast["character"] . " (" . $cast["name"] . ")"));
+			array_push($casts, '<li><b>' . h($cast["name"]) . '</b><small>' . h($cast["character"]) . '</small></li>');
 		}
 
 		$directings = array();
 		foreach ($castDetail["crew"] ?? array() as $directing) {
 			if($directing["job"] == "Director") {
-				array_push($directings, h($directing["name"]));
+				array_push($directings, '<li><b>' . h($directing["name"]) . '</b></li>');
 			}
 		}
 
@@ -191,7 +203,7 @@ class MovieDisplayHelper {
 			array_push($codecs, $this->getCodec(I18n::getInstance()->getText(array("movie", "detail", "video_lng")), $codecInfos["video_lng"]));
 		}
 		if(null != $codecInfos["video_subtitles"]) {
-			array_push($codecs, $this->getCodec(I18n::getInstance()->getText(array("movie", "detail", "video_lng")), implode(", ", $codecInfos["video_subtitles"])));
+			array_push($codecs, $this->getCodec(I18n::getInstance()->getText(array("movie", "detail", "subtitles")), implode(", ", $codecInfos["video_subtitles"])));
 		}
 		if(0 < count($subtitleFiles)) {
 			array_push($codecs, $this->getCodec(I18n::getInstance()->getText(array("movie", "detail", "subtitles")), implode(", ", $subtitleFiles)));
@@ -206,7 +218,7 @@ class MovieDisplayHelper {
 		return TplManager::format("movie.detail", array(
 				"BACKDROP_SWITCH" => $backdropSwitchEnable ? "true" : "false",
 				"BACKDROPS_URLS" => json_encode($urls),
-				"BACKDROP_SRC" => !empty($movieDetail["backdrop_path"]) ? $this->getImagePath($fileInfo, $movieDetail["backdrop_path"], "w1280") : 'ressources/img/background.jpg',
+				"BACKDROP_SRC" => !empty($imagesDetail["backdrops"][0]["file_path"]) ? $this->getImagePath($fileInfo, $imagesDetail["backdrops"][0]["file_path"], "w1280") : 'ressources/img/background.jpg',
 				"POSTER_SRC" => $this->getImagePath($fileInfo, $movieDetail["poster_path"], "w185"),
 
 				// 				"VIDEO_STATION_DISPLAY" => Config::get("DISKSTATION") ? "" : "none",
@@ -221,9 +233,9 @@ class MovieDisplayHelper {
 				"MOVIE_DURATION" => gmdate("H\hi", intval($codecDetail["duration"]["seconds"] ?? 0)),
 				"MOVIE_RATING" => $this->getVote($movieDetail["vote_average"]),
 				"MOVIE_IMDB_ID" => h($movieDetail["imdb_id"] ?? ''),
-				"MOVIE_GENRES" => implode(" / ", $genres),
-				"MOVIE_CAST" => implode("<br/>", $casts),
-				"MOVIE_DIRECTING" => implode("<br/>", $directings),
+				"MOVIE_GENRES" => implode("", $genres),
+				"MOVIE_CAST" => implode("", $casts),
+				"MOVIE_DIRECTING" => implode("", $directings),
 				"MOVIE_SYNOPSIS" => h($movieDetail["overview"]),
 				"MOVIE_CODECS" => implode("", $codecs),
 		));
@@ -276,12 +288,7 @@ class MovieDisplayHelper {
 	 * @return string
 	 */
 	private function getVote($vote_average) {
-		$vote = round($vote_average);
-		$html = '';
-		for($i = 1; $i <= 10; $i++) {
-			$html .= '<div title="'.$vote_average.'/10" class="ux-rating-star' . ($i > $vote ? " ux-rating-star-off" : '') . '"></div>';
-		}
-		return $html;
+		return '★ <b>' . number_format((float) $vote_average, 1, ',', '') . '</b><small>/10</small>';
 	}
 
 	/**
@@ -291,7 +298,7 @@ class MovieDisplayHelper {
 	 * @return string
 	 */
 	private function getImagePath($fileInfo, $filename, $size) {
-		return h(Config::get('CACHE_VIDEO_PATH')  . DIRECTORY_SEPARATOR . $fileInfo->getId() . DIRECTORY_SEPARATOR . $size . $filename);
+		return h(Config::get('CACHE_VIDEO_PATH') . '/' . $fileInfo->getId() . '/' . $size . $filename);
 	}
 
 	/**

@@ -129,37 +129,34 @@ class Html {
 
 
 	private function getNavigation() {
-		$levels = array();
-
-		// Logo
-		array_push($levels, array(
-				"class" => "logo",
-				"url" => Utils::getUrl(Config::get('INDEX_FILE'), array(ActionResolver::ARGS_ACTION => ACTION_CONFIG)),
-				"name" => '<img src="ressources/img/icon-video.png"/>'
-		));
-
-		// Site name
-		array_push($levels, array(
-				"url" => Utils::getUrl(Config::get('INDEX_FILE')),
-				"name" => Config::get('SITE_NAME')
+		$home = Utils::getUrl(Config::get('INDEX_FILE'));
+		$crumbs = array(array(
+				"url" => $home,
+				"name" => h(Config::get('SITE_NAME')),
+				"icon" => '<img src="ressources/img/icon-video.png" alt=""/>'
 		));
 
 		// Media type
 		$media = ActionResolver::getInstance()->getKey(ActionResolver::KEY_MEDIA);
 		if(isset($media)) {
-			array_push($levels, array(
+			$crumbs[] = array(
 					"url" => Utils::getUrl(Config::get('INDEX_FILE'), array(ActionResolver::ARGS_MEDIA => $media)),
-					"name" => I18n::getInstance()->getText(array("media", $media))
-			));
+					"name" => h(I18n::getInstance()->getText(array("media", $media)))
+			);
 		}
 
 		// Media part name
 		$pid = ActionResolver::getInstance()->getKey(ActionResolver::KEY_PARAM_PID);
 		if(isset($pid)) {
-			array_push($levels, array(
+			$name = h(basename(Config::getInstance()->getDataFolder($media, $pid)));
+			// a root folder named like its media ("Films") would show twice
+			if(strcasecmp($name, $crumbs[count($crumbs) - 1]["name"]) == 0) {
+				array_pop($crumbs);
+			}
+			$crumbs[] = array(
 					"url" => Utils::getUrl(Config::get('INDEX_FILE'), array(ActionResolver::ARGS_MEDIA => $media, ActionResolver::ARGS_PATH_ID => $pid)),
-					"name" => h(basename(Config::getInstance()->getDataFolder($media, $pid)))
-			));
+					"name" => $name
+			);
 		}
 
 		// Path
@@ -170,57 +167,44 @@ class Html {
 		$current = "";
 		foreach ($folders as $folder) {
 			$current .= DIRECTORY_SEPARATOR . $folder;
-			array_push($levels, array(
+			$crumbs[] = array(
 					"url" => Utils::getUrl(Config::get('INDEX_FILE'), array_merge(ActionResolver::getInstance()->getUrlArgs(), array(ActionResolver::ARGS_PATH => $current . DIRECTORY_SEPARATOR))),
 					"name" => h($folder)
-			));
+			);
 		}
-
-		// 		if(count($folders) > 0) {
-		// 			Html::getInstance()->setGesture("UP", Utils::getUrl(Config::get('INDEX_FILE'), array_merge(ActionResolver::getInstance()->getUrlArgs(), array(ActionResolver::ARGS_PATH => dirname($current)))));
-		// 		}
 
 		// File name
 		$fileInfo = ActionResolver::getInstance()->getKey(ActionResolver::KEY_FILE);
 		if(!is_null($fileInfo)) {
-			array_push($levels, array(
-					"name" => '<b>' . h($fileInfo->getName()) . '</b>'
-			));
+			$crumbs[] = array("name" => h($fileInfo->getName()));
 		}
 
+		// Up gesture goes to the parent step
+		if(count($crumbs) > 1) {
+			$this->setGesture("UP", $crumbs[count($crumbs) - 2]["url"]);
+		}
+
+		$items = '';
+		foreach($crumbs as $i => $crumb) {
+			$label = (isset($crumb["icon"]) ? $crumb["icon"] : '') . '<span>' . $crumb["name"] . '</span>';
+			$attrs = ' title="' . $crumb["name"] . '"' . ($i == count($crumbs) - 1 ? ' aria-current="page"' : '');
+			$items .= '<li>' . (isset($crumb["url"])
+					? '<a href="' . $crumb["url"] . '"' . $attrs . '>' . $label . '</a>'
+					: '<b' . $attrs . '>' . $label . '</b>') . '</li>';
+		}
+
+		// Buttons on the right
+		$actions = '';
 		if(is_null($fileInfo)) {
-			array_push($levels, array(
-					"class" => "logo",
-					"style"=>"position: absolute; right: 0;",
-					"url" => Utils::getUrl(Config::get('INDEX_FILE'), array(ActionResolver::ARGS_ACTION => ACTION_SHOW_CATEGORIES)),
-					"name" => '<img src="ressources/img/categories.png"/>'
-			));
+			$actions .= '<a href="' . Utils::getUrl(Config::get('INDEX_FILE'), array(ActionResolver::ARGS_ACTION => ACTION_SHOW_CATEGORIES)) . '" title="Catégories" aria-label="Catégories">'
+					. '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></a>';
 		}
-
-		$html = array();
-		foreach($levels as $level) {
-			$link = array_key_exists('url', $level) ? Utils::getLink($level["url"], $level["name"]) : $level["name"];
-			array_push($html, '<li' . (array_key_exists('class', $level) ? ' class="' . $level['class'] . '"' : '') . (array_key_exists('style', $level) ? ' style="' . $level['style'] . '"' : '') . '>' . $link . '</li>');
-		}
-
-		{
-			if(is_null($fileInfo)) {
-				// Remove the category step
-				array_pop($levels);
-			}
-			// Remove the current step
-			array_pop($levels);
-			// Remove the first step (config one)
-			array_shift($levels);
-			// Pick the last step for up gesture
-			if(count($levels) > 0) {
-				$level = array_pop($levels);
-				Html::getInstance()->setGesture("UP", $level['url']);
-			}
-		}
+		$actions .= '<a href="' . Utils::getUrl(Config::get('INDEX_FILE'), array(ActionResolver::ARGS_ACTION => ACTION_CONFIG)) . '" title="Configuration" aria-label="Configuration">'
+				. '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></a>';
 
 		return TplManager::format("navigation", array(
-				"ITEMS" => implode('<li><div class="separator"></div></li>', $html)
+				"ITEMS" => $items,
+				"ACTIONS" => $actions
 		));
 	}
 

@@ -2,7 +2,8 @@
 class FileUtils {
 	public static function createFolder($folder) {
 		if (!file_exists($folder)) {
-			if (!@mkdir($folder, 0777, true)) {
+			// the scan and a page may create it at the same time
+			if (!@mkdir($folder, 0777, true) && !is_dir($folder)) {
 				Html::getInstance()->stop(I18n::getInstance()->getText(array("error", "mkdir"), array("FOLDER" => $folder)));
 			} else {
 				// folder already exist
@@ -68,30 +69,7 @@ class FileUtils {
 	}
 
 	public static function cleanFileName($filename) {
-		$filename = strtolower($filename);
-
-		$filename = str_replace(
-				array(".avi", ".mkv", ".mpg", ".mov", ".divx", ".mp4"), "",
-				$filename);
-		$filename = str_replace(array("_", ".", "+", "-", "[", "]", "(", ")"),
-				" ", $filename);
-		$filename = str_replace(
-				array("dvdrip", "truefrench", "french", "xvid", "brrip", "ac3",
-						"divx", "vostfr", "hdtv", "x264", "bluray", "dts",
-						"multi"), " ", $filename);
-
-		$filename = preg_replace('#\(.+\)#i', '', $filename);
-		$filename = preg_replace(
-				'#((19)[0-9]{2})|((200)[0-9]{1})|((201)[0-9]{1}).*#', '',
-				$filename); //supprime les annees 19xx a 2019
-		$filename = preg_replace('#((cd ?)[1-9]{1}).*#', '', $filename);
-		$filename = preg_replace('#((dvd ?)[1-9]{1}).*#', '', $filename);
-		$filename = preg_replace("#1080p.*#si", "", $filename);
-		$filename = preg_replace("#720p.*#si", "", $filename);
-
-		$filename = trim($filename);
-
-		return $filename;
+		return TitleMatcher::parse($filename)["title"];
 	}
 
 	public static function getExcludedFiles() {

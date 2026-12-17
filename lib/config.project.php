@@ -39,6 +39,7 @@ define("ACTION_REFRESH_CODEC", 'rc');
 define("ACTION_DETAIL_SEARCH", 'ds');
 define("ACTION_DETAIL_SWITCH_VIEWED", 'sv');
 define("ACTION_SHOW_CATEGORIES", 'sc');
+define("ACTION_POSTER", 'p');
 
 // Media types
 define("MEDIA_VIDEO", 'video');
