@@ -1,0 +1,13 @@
+Input #0, matroska,webm, from 'm.mkv':
+  Metadata:
+    ENCODER         : Lavf62.3.100
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 135 kb/s
+  Stream #0:0: Video: h264 (High 4:4:4 Predictive), yuv444p(tv, progressive), 1280x720 [SAR 1:1 DAR 16:9], 25 fps, 25 tbr, 1k tbn, start 0.003000
+    Metadata:
+      ENCODER         : Lavc62.11.100 libx264
+      DURATION        : 00:00:02.003000000
+  Stream #0:1(fre): Audio: vorbis, 44100 Hz, mono, fltp
+    Metadata:
+      ENCODER         : Lavc62.11.100 libvorbis
+      DURATION        : 00:00:02.003000000
+At least one output file must be specified

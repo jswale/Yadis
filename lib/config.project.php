@@ -1,6 +1,14 @@
 <?php
-function __autoload($class_name) {
-	include_once 'lib/classes/'. $class_name . '.php';
+spl_autoload_register(function($class_name) {
+	$file = __DIR__ . '/classes/' . $class_name . '.php';
+	if(is_file($file)) {
+		include_once $file;
+	}
+});
+
+/** Escape a value for HTML output */
+function h($value) {
+	return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 // Display mode
@@ -19,6 +27,7 @@ define("DISPLAY_CATEGORIES", 10);
 define("ACTION_CONFIG", 'cfg');
 define("ACTION_CONFIG_SAVE", 'cfg_save');
 define("ACTION_SEARCH_DUPLICATE", 'sd');
+define("ACTION_SEARCH_UNKNOWN", 'su');
 define("ACTION_CLEAN_CACHE", 'cc');
 define("ACTION_BUILD_INDEX", 'bi');
 define("ACTION_CHOOSE", 'c');
@@ -28,7 +37,6 @@ define("ACTION_DISCONNECT", 't');
 define("ACTION_DETAIL_CHOOSE", 'dc');
 define("ACTION_REFRESH_CODEC", 'rc');
 define("ACTION_DETAIL_SEARCH", 'ds');
-define("ACTION_DETAIL_SWITCH_VIEWED", 'sv');
 define("ACTION_DETAIL_SWITCH_VIEWED", 'sv');
 define("ACTION_SHOW_CATEGORIES", 'sc');
 

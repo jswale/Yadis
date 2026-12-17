@@ -1,5 +1,7 @@
 {
 	"error" : {
+		"invalid_ffmpeg" : "Chemin ffmpeg invalide (le fichier doit se nommer ffmpeg, sans espace)",
+		"password_required" : "Un mot de passe est requis",
 		"offline" : "Mode Offline détécté - Certaines fonctionnalités sont désactivées",
 		"mkdir" : "Impossible de créer le répertoire ${FOLDER}",
 		"scandir" : "Lecture du répertoire <u>${FOLDER}</u> impossible - Veuillez vérifier les droits d'accès",
@@ -12,6 +14,7 @@
 		"I18N_empty" : "Aucun fichier de langue détécté"
 	},
 	"config" : {
+		"password" : "Mot de passe",
 		"title" : "Configuration",
 		"language" : "Langue",
 		"ffmpeg_path" : "Chemin d'accès à ffmpeg",

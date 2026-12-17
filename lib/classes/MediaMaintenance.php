@@ -32,7 +32,7 @@ class MediaMaintenance {
 			$data = MovieHelper::getInstance()->loadData($fileInfo, MovieHelper::DETAIL_FILE);
 			if(false !== $data) {
 				if(array_key_exists($data["id"], $datas)) {
-					Html::getInstance()->append("<li>- SRC: " . $datas[$data["id"]] . " | DUPLICATE: " . $fileInfo->getPath() . "</li>");
+					Html::getInstance()->append("<li>- SRC: " . h($datas[$data["id"]]) . " | DUPLICATE: " . h($fileInfo->getPath()) . "</li>");
 				} else {
 					$datas[$data["id"]] = $fileInfo->getPath() ;
 				}
@@ -79,7 +79,7 @@ class MediaMaintenance {
 		$root = Config::getInstance()->getCacheFolder(MEDIA_VIDEO) . DIRECTORY_SEPARATOR;
 		$entries = @scandir($root);
 		if(false === $entries) {
-			Html::getInstance()->error(I18n::getInstance()->getText(array("error", "scandir"), array("FOLDER" => $root)));
+			Html::getInstance()->error(I18n::getInstance()->getText(array("error", "scandir"), array("FOLDER" => h($root))));
 			Html::getInstance()->show();
 		}
 
@@ -105,7 +105,7 @@ class MediaMaintenance {
 
 		$entries = @scandir($root);
 		if(false === $entries) {
-			Html::getInstance()->error(I18n::getInstance()->getText(array("error", "scandir"), array("FOLDER" => $root)));
+			Html::getInstance()->error(I18n::getInstance()->getText(array("error", "scandir"), array("FOLDER" => h($root))));
 			Html::getInstance()->show();
 		}
 

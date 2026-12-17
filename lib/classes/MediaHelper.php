@@ -33,7 +33,7 @@ class MediaHelper {
 		$html .= '<div class="listcontent">';
 		$html .= '	<ul class="folder_items">';
 		foreach(Config::getInstance()->getDataFolder($mediaType) as $pid => $path) {
-			$html .= '		<li><div class="separator"></div>' . Utils::getLink(Utils::getUrl(Config::get('INDEX_FILE'),	array(ActionResolver::ARGS_MEDIA => $mediaType, ActionResolver::ARGS_PATH_ID => $pid)), $path). '</li>';
+			$html .= '		<li><div class="separator"></div>' . Utils::getLink(Utils::getUrl(Config::get('INDEX_FILE'),	array(ActionResolver::ARGS_MEDIA => $mediaType, ActionResolver::ARGS_PATH_ID => $pid)), h($path)). '</li>';
 		}
 		$html .= '	</ul>';
 		$html .= '</div>';

@@ -27,14 +27,14 @@ class FolderHelper {
 		$root = ActionResolver::getInstance()->getKey(ActionResolver::KEY_FULL_PATH);
 
 		if(!file_exists($root)) {
-			Html::getInstance()->error(I18n::getInstance()->getText(array("error", "unknown_folder"), array("FOLDER" => $root)));
+			Html::getInstance()->error(I18n::getInstance()->getText(array("error", "unknown_folder"), array("FOLDER" => h($root))));
 			return;
 		}
 
 		// Scan for entries
 		$entries = @scandir($root);
 		if(false === $entries) {
-			Html::getInstance()->error(I18n::getInstance()->getText(array("error", "scandir"), array("FOLDER" => $root)));
+			Html::getInstance()->error(I18n::getInstance()->getText(array("error", "scandir"), array("FOLDER" => h($root))));
 			return;
 		}
 		$entries = array_diff($entries, FileUtils::getExcludedFiles());
@@ -57,7 +57,7 @@ class FolderHelper {
 			asort($folders, SORT_LOCALE_STRING);
 			$html .= '<ul class="folder_items">';
 			foreach ($folders as $folder) {
-				$html .= '<li><div class="separator"></div>' . Utils::getLink(Utils::getUrl(Config::get('INDEX_FILE'),	array_merge(ActionResolver::getInstance()->getUrlArgs(), array(ActionResolver::ARGS_PATH => $path . $folder . DIRECTORY_SEPARATOR))), $folder). '</li>';
+				$html .= '<li><div class="separator"></div>' . Utils::getLink(Utils::getUrl(Config::get('INDEX_FILE'),	array_merge(ActionResolver::getInstance()->getUrlArgs(), array(ActionResolver::ARGS_PATH => $path . $folder . DIRECTORY_SEPARATOR))), h($folder)). '</li>';
 			}
 			$html .= "</ul>";
 			$html .= "<div class='h10'></div>";

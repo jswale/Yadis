@@ -10,6 +10,10 @@
 				<td><select name="I18N_LNG" style="width:100px;">${I18N_LNG}</select></td>
 			</tr>
 			<tr>
+				<th>#{config.password}</th>
+				<td><input type="password" name="ADMIN_PASSWORD" style="width:300px;" autocomplete="new-password" ${PASSWORD_REQUIRED}/></td>
+			</tr>
+			<tr>
 				<th>#{config.ffmpeg_path}</th>
 				<td><input type="text" name="FFMPEG_BINARY" style="width:300px;" value="${FFMPEG_BINARY}"/></td>
 			</tr>
@@ -23,7 +27,7 @@
 			</tr>
 			<tr>
 				<th>Défilement des images</th>
-				<td><input type="checkbox" name="JS_BACKDROP_SWITCH" checked="${JS_BACKDROP_SWITCH}"/></td>
+				<td><input type="checkbox" name="JS_BACKDROP_SWITCH" ${JS_BACKDROP_SWITCH}/></td>
 			</tr>
 			<tr>
 				<th/>

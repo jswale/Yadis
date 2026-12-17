@@ -69,6 +69,13 @@ class FileInfo {
 				return false;
 			}
 		}
+		if(basename($this->name) !== $this->name || '..' === $this->name || false !== strpos($this->name, "\0")
+				|| !Utils::isSafePath($this->path)) {
+			return false;
+		}
+		// The id names the cache folder: never take it from the URL
+		$this->id = md5($this->name);
+		$this->index = (int) $this->index;
 		return true;
 	}
 }

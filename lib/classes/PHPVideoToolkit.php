@@ -402,6 +402,7 @@
 		 * @var string
 		 */
 		protected $_input_file 		= null;
+		protected $_input_file_id	= null;
 
 		/**
 		 * Holds the output file / output file sequence
@@ -795,7 +796,7 @@
 			{
 				foreach($matches[1] as $matche) {
 					preg_match('/#[0-9].[0-9]\(([^)]*)\)/', $matche, $lng_matches);
-					$data['subtitles'][]	= $lng_matches[1];
+					$data['subtitles'][]	= $lng_matches[1] ?? null;
 				}
 			}
 
@@ -814,13 +815,13 @@
 				);
 				// get language
 				preg_match('/#[0-9].[0-9]\(([^)]*)\)/', $matches[1], $lng_matches);
-				$data['video']['lng']	= $lng_matches[1];
+				$data['video']['lng']	= $lng_matches[1] ?? null;
 
 // 				get the framerate
 				preg_match('/([0-9\.]+) (fps|tb)\(r\)/', $matches[0], $fps_matches);
-				$data['duration']['timecode']['frames']['frame_rate'] = $data['video']['frame_rate'] 	= floatval($fps_matches[1]);
+				$data['duration']['timecode']['frames']['frame_rate'] = $data['video']['frame_rate'] 	= floatval($fps_matches[1] ?? 0);
 				$data['duration']['timecode']['seconds']['total'] = $data['duration']['seconds'] = $this->formatTimecode($data['duration']['timecode']['frames']['exact'], '%hh:%mm:%ss.%fn', '%st.%ms', $data['video']['frame_rate']);
-				$fps_value = $fps_matches[0];
+				$fps_value = $fps_matches[0] ?? null;
 // 				get the ratios
 				preg_match('/\[PAR ([0-9\:\.]+) DAR ([0-9\:\.]+)\]/', $matches[0], $ratio_matches);
 				if(count($ratio_matches))
@@ -997,7 +998,7 @@
 		 */
 		public function setInputFile($file, $input_frame_rate=0)
 		{
-			$files_length = count($file);
+			$files_length = is_array($file) ? count($file) : 1;
 // 			if the total number of files entered is 1 then only one file is being processed
 			if($files_length == 1)
 			{
@@ -1989,7 +1990,7 @@
 						$image = imagecreatefrompng($file);
 						break;
 					default :
-						continue 1;
+						break 1;
 				}
 
 // 				the dimensions will/should be the same for each image however still best to check

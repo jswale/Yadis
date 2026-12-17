@@ -6,7 +6,7 @@
 </div>
 <script>
 function search() {
-	location.href = "${SEARCH_URL}&${SEARCH_ARG}=" + document.getElementById("search").value;
+	location.href = "${SEARCH_URL}&${SEARCH_ARG}=" + encodeURIComponent(document.getElementById("search").value);
 }
 </script>
 <!-- END TEMPLATE : movie.search -->

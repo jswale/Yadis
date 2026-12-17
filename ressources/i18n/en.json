@@ -1,5 +1,7 @@
 {
 	"error" : {
+		"invalid_ffmpeg" : "Invalid ffmpeg path (the file must be named ffmpeg, without spaces)",
+		"password_required" : "A password is required",
 		"offline" : "Offline mode detected - Some fonctionnalities are disabled",
 		"mkdir" : "Unable to create folder ${FOLDER}",
 		"scandir" : "Unable to read folder <u>${FOLDER}</u> - Please check the access rights",
@@ -12,6 +14,7 @@
 		"I18N_empty" : "No language found"
 	},
 	"config" : {
+		"password" : "Password",
 		"title" : "Configuration",
 		"language" : "Language",
 		"ffmpeg_path" : "Path to ffmpeg",

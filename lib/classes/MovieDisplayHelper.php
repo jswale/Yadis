@@ -20,7 +20,7 @@ class MovieDisplayHelper {
 	 */
 	public function getMoviePosterTmp($fileInfo, $noFilms) {
 		return TplManager::format("movie.poster.tmp", array(
-				"FILE_NAME" => $fileInfo->getName(),
+				"FILE_NAME" => h($fileInfo->getName()),
 				"NO_FILMS" => $noFilms,
 				"ACTION_DETAIL_CHOOSE_URL" => Utils::getUrl(Config::get('INDEX_FILE'), array_merge(ActionResolver::getInstance()->getUrlArgs(), array(ActionResolver::ARGS_ACTION => ACTION_DETAIL_CHOOSE), $fileInfo->getUrlArgs()), true),
 				"ACTION_DETAIL_SEARCH_URL" => Utils::getUrl(Config::get('INDEX_FILE'), array_merge(ActionResolver::getInstance()->getUrlArgs(), array(ActionResolver::ARGS_ACTION => ACTION_DETAIL_SEARCH), $fileInfo->getUrlArgs()), true)
@@ -33,7 +33,7 @@ class MovieDisplayHelper {
 	 */
 	public function getUnknownMoviePoster($fileInfo) {
 		return TplManager::format("movie.poster.unknown", array(
-				"FILE_NAME" => $fileInfo->getName(),
+				"FILE_NAME" => h($fileInfo->getName()),
 				"ACTION_DETAIL_SEARCH_URL" => Utils::getUrl(Config::get('INDEX_FILE'), array_merge(ActionResolver::getInstance()->getUrlArgs(), array(ActionResolver::ARGS_ACTION => ACTION_DETAIL_SEARCH), $fileInfo->getUrlArgs()), true)
 		));
 	}
@@ -48,15 +48,15 @@ class MovieDisplayHelper {
 		if(!is_null($query)) {
 			$search_result = $this->getMoviePosterChoices($fileInfo, $query);
 			if(empty($search_result)) {
-				$search_result = I18n::getInstance()->getText(array("movie", "search", "nomatch"), array("QUERY" => $query));
+				$search_result = I18n::getInstance()->getText(array("movie", "search", "nomatch"), array("QUERY" => h($query)));
 			}
 		} else {
 			$search_result = I18n::getInstance()->getText(array("movie", "search", "help"));
 		}
 
 		return TplManager::format("movie.search", array(
-				"FILE_NAME" => $fileInfo->getName(),
-				"SEARCH" => is_null($query) ? FileUtils::cleanFileName($fileInfo->getName()) : $query,
+				"FILE_NAME" => h($fileInfo->getName()),
+				"SEARCH" => h(is_null($query) ? FileUtils::cleanFileName($fileInfo->getName()) : $query),
 				"SEARCH_URL" => Utils::getUrl(Config::get('INDEX_FILE'), array_merge(ActionResolver::getInstance()->getUrlArgs(), array(ActionResolver::ARGS_ACTION => ACTION_DETAIL_SEARCH), $fileInfo->getUrlArgs())),
 				"SEARCH_ARG" => ActionResolver::ARGS_SEARCH_VALUE,
 				"SEARCH_RESULT" => $search_result
@@ -75,18 +75,18 @@ class MovieDisplayHelper {
 
 		$genres = array();
 		foreach ($movieDetail["genres"] as $genre) {
-			array_push($genres, Utils::getLink(Utils::getUrl(Config::get('INDEX_FILE'),	array(ActionResolver::ARGS_ACTION => ACTION_SHOW_CATEGORIES, ActionResolver::ARGS_ID => $genre["id"])), $genre["name"]));
+			array_push($genres, Utils::getLink(Utils::getUrl(Config::get('INDEX_FILE'),	array(ActionResolver::ARGS_ACTION => ACTION_SHOW_CATEGORIES, ActionResolver::ARGS_ID => $genre["id"])), h($genre["name"])));
 		}
 		sort($genres);
 
 		return TplManager::format("movie.poster", array(
-				"FILE_NAME" => $fileInfo->getName(),
+				"FILE_NAME" => h($fileInfo->getName()),
 				"MOVIE_VIEWED" => $viewed ? "viewed" : "",
 				"POSTER_SRC" => $this->getImagePath($fileInfo, $movieDetail["poster_path"], "w92"),
-				"MOVIE_TITLE" => $movieDetail["title"],
+				"MOVIE_TITLE" => h($movieDetail["title"]),
 				"MOVIE_DATE" => $this->getYear($movieDetail["release_date"]),
 				"MOVIE_GENRES" => implode(", ", $genres),
-				"MOVIE_SYNOPSIS" => Utils::truncate($movieDetail["overview"], 175, '...'),
+				"MOVIE_SYNOPSIS" => h(Utils::truncate((string) $movieDetail["overview"], 175, '...')),
 				"ACTION_VIEW_SWITCH_IMG" => $viewed ? "unstar" : "star",
 				"ACTION_VIEW_SWITCH_URL" => Utils::getUrl(Config::get('INDEX_FILE'), array_merge(ActionResolver::getInstance()->getUrlArgs(), $fileInfo->getUrlArgs(), array(ActionResolver::ARGS_ACTION => ACTION_DETAIL_SWITCH_VIEWED, ActionResolver::ARGS_STAY_IN_FOLDER => true, ActionResolver::ARGS_ANCHOR => $fileInfo->getName()))),
 
@@ -103,7 +103,7 @@ class MovieDisplayHelper {
 	 */
 	public function getMoviePosterChoice($fileInfo, $alias=null) {
 		return TplManager::format("movie.poster.choose", array(
-				"FILE_NAME" => $fileInfo->getName(),
+				"FILE_NAME" => h($fileInfo->getName()),
 				"ITEMS" => $this->getMoviePosterChoices($fileInfo, $alias)
 		));
 	}
@@ -126,7 +126,7 @@ class MovieDisplayHelper {
 		// --- Genres
 		$genres = array();
 		foreach ($movieDetail["genres"] as $genre) {
-			array_push($genres, Utils::getLink(Utils::getUrl(Config::get('INDEX_FILE'),	array(ActionResolver::ARGS_ACTION => ACTION_SHOW_CATEGORIES, ActionResolver::ARGS_ID => $genre["id"])), $genre["name"]));
+			array_push($genres, Utils::getLink(Utils::getUrl(Config::get('INDEX_FILE'),	array(ActionResolver::ARGS_ACTION => ACTION_SHOW_CATEGORIES, ActionResolver::ARGS_ID => $genre["id"])), h($genre["name"])));
 		}
 		sort($genres);
 
@@ -135,7 +135,7 @@ class MovieDisplayHelper {
 		{
 			$info = pathinfo($fileInfo->getName());
 			$filename = $info["filename"];
-			$extension = $info["extension"];
+			$extension = $info["extension"] ?? '';
 			if(file_exists(ActionResolver::getInstance()->getKey(ActionResolver::KEY_FULL_PATH) . DIRECTORY_SEPARATOR . $filename . ".srt")) {
 				array_push($subtitleFiles, MovieHelper::DEFAULT_LANGUAGE);
 			}
@@ -149,18 +149,18 @@ class MovieDisplayHelper {
 		// --- Casting Informations
 		$castDetail = MovieHelper::getInstance()->loadData($fileInfo, MovieHelper::CAST_FILE);
 		$casts = array();
-		foreach ($castDetail["cast"] as $cast) {
+		foreach ($castDetail["cast"] ?? array() as $cast) {
 			if(count($casts) == 7) {
 				array_push($casts, "...");
 				break;
 			}
-			array_push($casts, $cast["character"] . " (" . $cast["name"] . ")");
+			array_push($casts, h($cast["character"] . " (" . $cast["name"] . ")"));
 		}
 
 		$directings = array();
-		foreach ($castDetail["crew"] as $directing) {
+		foreach ($castDetail["crew"] ?? array() as $directing) {
 			if($directing["job"] == "Director") {
-				array_push($directings, $directing["name"]);
+				array_push($directings, h($directing["name"]));
 			}
 		}
 
@@ -170,12 +170,12 @@ class MovieDisplayHelper {
 
 		// --- Images Informations
 		$imagesDetail = MovieHelper::getInstance()->loadData($fileInfo, MovieHelper::IMAGES_FILE);
-		$backdrops = $imagesDetail["backdrops"];
+		$backdrops = $imagesDetail["backdrops"] ?? array();
 		if(count($backdrops) == 0) {
 			$backdropSwitchEnable = false;
 		}
 		usort($backdrops, function($a, $b){
-			return $a["vote_average"] < $b["vote_average"];
+			return $b["vote_average"] <=> $a["vote_average"];
 		});
 
 		$urls = array();
@@ -215,16 +215,16 @@ class MovieDisplayHelper {
 				"MOVIE_VIEWED" => $viewed ? "viewed" : "",
 				"MOVIE_VIEW_SWITCH_URL" => Utils::getUrl(Config::get('INDEX_FILE'), array_merge(ActionResolver::getInstance()->getUrlArgs(), $fileInfo->getUrlArgs(), array(ActionResolver::ARGS_ACTION => ACTION_DETAIL_SWITCH_VIEWED))),
 
-				"MOVIE_TITLE" => $movieDetail["title"],
-				"MOVIE_ORIGINAL_TITLE" => $movieDetail["original_title"],
+				"MOVIE_TITLE" => h($movieDetail["title"]),
+				"MOVIE_ORIGINAL_TITLE" => h($movieDetail["original_title"]),
 				"MOVIE_RELEASE_DATE" => $this->getYear($movieDetail["release_date"]),
-				"MOVIE_DURATION" => gmdate("H\hi", intval($codecDetail["duration"]["seconds"],10)),
+				"MOVIE_DURATION" => gmdate("H\hi", intval($codecDetail["duration"]["seconds"] ?? 0)),
 				"MOVIE_RATING" => $this->getVote($movieDetail["vote_average"]),
-				"MOVIE_IMDB_ID" => $movieDetail["imdb_id"],
+				"MOVIE_IMDB_ID" => h($movieDetail["imdb_id"] ?? ''),
 				"MOVIE_GENRES" => implode(" / ", $genres),
 				"MOVIE_CAST" => implode("<br/>", $casts),
 				"MOVIE_DIRECTING" => implode("<br/>", $directings),
-				"MOVIE_SYNOPSIS" => $movieDetail["overview"],
+				"MOVIE_SYNOPSIS" => h($movieDetail["overview"]),
 				"MOVIE_CODECS" => implode("", $codecs),
 		));
 	}
@@ -239,11 +239,11 @@ class MovieDisplayHelper {
 
 		$search = MovieHelper::getInstance()->getOrSearch($fileInfo, $alias);
 		if(false !== $search) {
-			$results = $search["results"];
+			$results = $search["results"] ?? array();
 			foreach ($results as $movie) {
 				array_push($items, TplManager::format("movie.poster.choose.item", array(
-						"MOVIE_TITLE" => $movie["title"],
-						"POSTER_SRC" => empty($movie["poster_path"]) ? "ressources/img/no-poster-w92.jpg" : MovieHelper::getInstance()->getTMDb()->getImageUrl($movie["poster_path"], TMDb::IMAGE_POSTER, 'w92'),
+						"MOVIE_TITLE" => h($movie["title"]),
+						"POSTER_SRC" => empty($movie["poster_path"]) ? "ressources/img/no-poster-w92.jpg" : h(MovieHelper::getInstance()->getTMDb()->getImageUrl($movie["poster_path"], TMDb::IMAGE_POSTER, 'w92')),
 						"MOVIE_DATE" => $this->getYear($movie["release_date"]),
 						"ACTION_CHOOSE_URL" => Utils::getUrl(Config::get('INDEX_FILE'), array_merge(ActionResolver::getInstance()->getUrlArgs(), array(ActionResolver::ARGS_ACTION => ACTION_CHOOSE, ActionResolver::ARGS_SOURCE_ID=>$movie['id']), $fileInfo->getUrlArgs()))
 				)));
@@ -263,9 +263,9 @@ class MovieDisplayHelper {
 		}
 
 		return TplManager::format("movie.detail.codec", array(
-				"LEFT" => $left,
+				"LEFT" => h($left),
 				"LEFT_DISPLAY" => null == $left ? "none" : "",
-				"RIGHT" => $right,
+				"RIGHT" => h($right),
 				"RIGHT_DISPLAY" => null == $right ? "none" : "",
 		));
 
@@ -291,7 +291,7 @@ class MovieDisplayHelper {
 	 * @return string
 	 */
 	private function getImagePath($fileInfo, $filename, $size) {
-		return Config::get('CACHE_VIDEO_PATH')  . DIRECTORY_SEPARATOR . $fileInfo->getId() . DIRECTORY_SEPARATOR . $size . $filename;
+		return h(Config::get('CACHE_VIDEO_PATH')  . DIRECTORY_SEPARATOR . $fileInfo->getId() . DIRECTORY_SEPARATOR . $size . $filename);
 	}
 
 	/**
@@ -299,8 +299,8 @@ class MovieDisplayHelper {
 	 * @return String
 	 */
 	private function getYear($date) {
-		$a = explode("-", $date);
-		return array_shift($a);
+		$a = explode("-", (string) $date);
+		return h(array_shift($a));
 	}
 
 	private function getVideoCodecInfo($codecDetail) {
@@ -317,20 +317,20 @@ class MovieDisplayHelper {
 				"133" => "4:3"
 		);
 
-		$w = $codecDetail["video"]["dimensions"]["width"];
-		$h = $codecDetail["video"]["dimensions"]["height"];
+		$w = $codecDetail["video"]["dimensions"]["width"] ?? null;
+		$h = $codecDetail["video"]["dimensions"]["height"] ?? null;
 		$ratio = null;
 		$resolution = null;
 		if(!( empty($w) || empty($h) ) ) {
 			$ratio = floor(100*$w/$h);
 			$ratio = array_key_exists("$ratio", $_ratios) ? $_ratios[$ratio] : ($ratio/100 . ":1");
-			$resolution = $_resolutions[$w."x".$h];
+			$resolution = $_resolutions[$w."x".$h] ?? null;
 		}
 
-		$audio_codec = $codecDetail["audio"]["codec"];
-		$video_codec = $codecDetail["video"]["codec"];
-		$video_lng = $codecDetail["video"]["lng"];
-		$video_subtitles = $codecDetail["subtitles"];
+		$audio_codec = $codecDetail["audio"]["codec"] ?? null;
+		$video_codec = $codecDetail["video"]["codec"] ?? null;
+		$video_lng = $codecDetail["video"]["lng"] ?? null;
+		$video_subtitles = $codecDetail["subtitles"] ?? null;
 
 		return array(
 				"height" => $h,

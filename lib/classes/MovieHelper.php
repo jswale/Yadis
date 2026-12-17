@@ -22,7 +22,7 @@ class MovieHelper {
 	protected $_tmdb;
 
 	public function __construct() {
-		$this->_tmdb = new TMDb(Config::get('TMDB_API_KEY'),	self::DEFAULT_LANGUAGE);
+		$this->_tmdb = new TMDb(Config::get('TMDB_API_KEY'),	self::DEFAULT_LANGUAGE, FALSE, TMDb::API_SCHEME_SSL);
 	}
 
 	public static function getInstance() {
@@ -35,17 +35,17 @@ class MovieHelper {
 	public function getMovieDetailDisplay($fileInfo) {
 		// Gestures
 		if(Config::get('STORE_IN_SESSION')) {
-			$fileInfos = unserialize($_SESSION[Config::getSessionKey('FolderItems')]);
+			$fileInfos = unserialize($_SESSION[Config::getSessionKey('FolderItems')] ?? 'a:0:{}');
 
 			$previousFileIdx = $fileInfo->getIndex()-1;
-			if($previousFileIdx >= 0) {
+			if(isset($fileInfos[$previousFileIdx])) {
 				$previousFileInfo = $fileInfos[$previousFileIdx];
 				$previousFileInfo->setIndex($previousFileIdx);
 				Html::getInstance()->setGesture("RIGHT", Utils::getUrl(Config::get('INDEX_FILE'), array_merge(ActionResolver::getInstance()->getUrlArgs(), array(ActionResolver::ARGS_ACTION => ACTION_DETAIL), $previousFileInfo->getUrlArgs())));
 			}
 
 			$nextFileIdx = $fileInfo->getIndex()+1;
-			if(count($fileInfos) > $nextFileIdx) {
+			if(isset($fileInfos[$nextFileIdx])) {
 				$nextFileInfo = $fileInfos[$nextFileIdx];
 				$nextFileInfo->setIndex($nextFileIdx);
 				Html::getInstance()->setGesture("LEFT", Utils::getUrl(Config::get('INDEX_FILE'), array_merge(ActionResolver::getInstance()->getUrlArgs(), array(ActionResolver::ARGS_ACTION => ACTION_DETAIL), $nextFileInfo->getUrlArgs())));
@@ -54,7 +54,7 @@ class MovieHelper {
 
 		// Display
 		$search = $this->getOrSearch($fileInfo);
-		$results = $search["results"];
+		$results = $search["results"] ?? array();
 		if (count($results) == 0) {
 			return MovieDisplayHelper::getInstance()->getMovieSearch($fileInfo);
 		}
@@ -123,6 +123,9 @@ class MovieHelper {
 		} else {
 			if(Config::getInstance()->isOnline()) {
 				$search = $this->getTMDb()->searchMovie(is_null($alias) ? FileUtils::cleanFileName($fileInfo->getName()) : $alias);
+				if(!isset($search["results"])) {
+					return false;
+				}
 				$this->saveData($fileInfo, $search, self::SEARCH_FILE);
 			} else {
 				return false;

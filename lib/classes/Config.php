@@ -51,7 +51,7 @@ class Config {
 	 * @return multitype:
 	 */
 	public static function get($key) {
-		return self::getInstance()->_config[$key];
+		return self::getInstance()->_config[$key] ?? null;
 	}
 
 	/**
@@ -77,7 +77,7 @@ class Config {
 		self::set('STORE_IN_SESSION', true);
 
 		// Is the server a diskstation ?
-		self::set('DISKSTATION', false !== strpos($_SERVER["PATH"], "/usr/syno/bin"));
+		self::set('DISKSTATION', false !== strpos($_SERVER["PATH"] ?? '', "/usr/syno/bin"));
 
 		// Parameters separator
 		self::set('CONFIG_SEPARATOR', ';');
@@ -120,8 +120,8 @@ class Config {
 		/**
 		 * Required
 		 */
-		self::set('TVDB_API_KEY', 'AF1A17CC303EC4BA');
 		self::set('TMDB_API_KEY', '');
+		self::set('PASSWORD_HASH', '');
 // 		self::set('FFMPEG_BINARY', '/usr/syno/bin/ffmpeg');	// => Synology
 		self::set('FFMPEG_BINARY', '/usr/bin/ffmpeg'); // => Linux
 		self::set('DATA_VIDEO_PATHS', array());
@@ -175,17 +175,17 @@ class Config {
 		$paths = array();
 		switch($type) {
 			case MEDIA_VIDEO :
-				$paths = count(Config::get('DATA_VIDEO_PATHS')) == 0 ? null : Config::get('DATA_VIDEO_PATHS');
+				$paths = Config::get('DATA_VIDEO_PATHS');
 				break;
 
 			case MEDIA_SERIE :
-				$paths = count(Config::get('DATA_SERIE_PATHS')) == 0 ? null : Config::get('DATA_SERIE_PATHS');
+				$paths = Config::get('DATA_SERIE_PATHS');
 				break;
 		}
 		if(is_null($pid)) {
 			return $paths;
 		} else {
-			return $paths[$pid];
+			return $paths[$pid] ?? null;
 		}
 	}
 
@@ -213,7 +213,7 @@ class Config {
 	public function getForm() {
 		$lngs = array();
 		foreach(I18n::getInstance()->getI18n() as $key => $value) {
-			array_push($lngs, '<option ' . ((Config::get('INITIALIZED') && ($key == Config::get('IHM_I18N'))) ? 'selected="true"' : '' ) . ' value="' . $key . '">' . $value . '</option>');
+			array_push($lngs, '<option ' . ((Config::get('INITIALIZED') && ($key == Config::get('IHM_I18N'))) ? 'selected="true"' : '' ) . ' value="' . h($key) . '">' . h($value) . '</option>');
 		}
 
 		return TplManager::format("config", array(
@@ -226,9 +226,10 @@ class Config {
 			"ACTION_BUILD_INDEX" => ACTION_BUILD_INDEX,
 			"I18N_LNG" => implode('', $lngs),
 			"JS_BACKDROP_SWITCH" => Config::get('JS_BACKDROP_SWITCH') ? "checked" : "",
-			"TMDB_API_KEY" => Config::get('TMDB_API_KEY'),
-			"FFMPEG_BINARY" => Config::get('FFMPEG_BINARY'),
-			"DATA_VIDEO_PATHS" => implode("\n", Config::get('DATA_VIDEO_PATHS'))
+			"TMDB_API_KEY" => h(Config::get('TMDB_API_KEY')),
+			"FFMPEG_BINARY" => h(Config::get('FFMPEG_BINARY')),
+			"PASSWORD_REQUIRED" => '' === Config::get('PASSWORD_HASH') ? "required" : "",
+			"DATA_VIDEO_PATHS" => h(implode("\n", Config::get('DATA_VIDEO_PATHS')))
 		));
 	}
 
@@ -239,21 +240,36 @@ class Config {
 	 * @param string $ffmpegBinaryPath
 	 * @param string $dataVideoPaths
 	 * @param boolean $jsBackdropSwitch
+	 * @param string $password Empty keeps the current one
 	 * @return string If not null then contains the error text
 	 */
-	public function saveConfig($i18n, $tmdbApiKey, $ffmpegBinaryPath, $dataVideoPaths, $jsBackdropSwitch) {
-		$cfg = array();
-		array_push($cfg, '<?php');
-		array_push($cfg, 'Config::set("INITIALIZED", true);');
-		array_push($cfg, 'Config::set("IHM_I18N", "' . $i18n . '");');
-		array_push($cfg, 'Config::set("TMDB_API_KEY", "' . $tmdbApiKey . '");');
-		array_push($cfg, 'Config::set("FFMPEG_BINARY", "' . $ffmpegBinaryPath . '");');
-		array_push($cfg, 'Config::set("JS_BACKDROP_SWITCH", ' . ($jsBackdropSwitch ? 'true' : 'false') . ');');
-		array_push($cfg, 'Config::set("DATA_VIDEO_PATHS", ' . Utils::arrayToPhp(explode("\r\n", $dataVideoPaths)) . ');');
-
-		if(false === FileUtils::writeFile(Config::get('CONFIG_PATH'), Config::get('CONFIG_FILE'), implode("\r\n", $cfg))) {
-			return I18n::getInstance()->getText(array("error", "writeconf"), array("FOLDER" => Config::get('CONFIG_PATH') . DIRECTORY_SEPARATOR . Config::get('CONFIG_FILE')));
+	public function saveConfig($i18n, $tmdbApiKey, $ffmpegBinaryPath, $dataVideoPaths, $jsBackdropSwitch, $password) {
+		// The binary is passed unquoted to exec(): no spaces or shell metacharacters, and it must be ffmpeg
+		if(!preg_match('#^([\w.:\-]*[/\\\\])*ffmpeg(\.exe)?$#D', $ffmpegBinaryPath)) {
+			return I18n::getInstance()->getText(array("error", "invalid_ffmpeg"));
 		}
+		$hash = '' === $password ? Config::get('PASSWORD_HASH') : password_hash($password, PASSWORD_DEFAULT);
+		if('' === $hash) {
+			return I18n::getInstance()->getText(array("error", "password_required"));
+		}
+
+		$values = array(
+				"INITIALIZED" => true,
+				"IHM_I18N" => array_key_exists($i18n, I18n::getInstance()->getI18n()) ? $i18n : 'en',
+				"TMDB_API_KEY" => $tmdbApiKey,
+				"FFMPEG_BINARY" => $ffmpegBinaryPath,
+				"JS_BACKDROP_SWITCH" => (bool) $jsBackdropSwitch,
+				"DATA_VIDEO_PATHS" => array_values(array_filter(array_map('trim', preg_split('/\R/', $dataVideoPaths)), 'strlen')),
+				"PASSWORD_HASH" => $hash,
+		);
+		$cfg = array('<?php');
+		foreach($values as $key => $value) {
+			// var_export() quotes user input so that it stays data
+			array_push($cfg, 'Config::set(' . var_export($key, true) . ', ' . var_export($value, true) . ');');
+		}
+
+		FileUtils::writeFile(Config::get('CONFIG_PATH'), Config::get('CONFIG_FILE'), implode("\r\n", $cfg));
+		$_SESSION['auth'] = $hash;
 	}
 
 }

@@ -1,6 +1,14 @@
 <?php
 class Utils {
 	/**
+	 * A relative folder path that cannot climb out of its root
+	 */
+	public static function isSafePath($path) {
+		return is_string($path) && false === strpos($path, "\0") && !in_array('..', preg_split('#[/\\\\]#', $path), true)
+				&& '' !== $path && ('/' === $path[0] || '\\' === $path[0]);
+	}
+
+	/**
 	 * Truncate a string
 	 * @param string $string
 	 * @param integer $max
@@ -50,25 +58,16 @@ class Utils {
 			}
 			$attrs = array();
 			foreach ($params as $key => $value) {
-				array_push($attrs, $key . "=" . $value);
+				array_push($attrs, $key . "=" . rawurlencode((string) $value));
 			}
 			$url .= implode("&", $attrs);
 		}
 
 		if(!is_null($anchor)) {
-			$url .= "#" . $anchor;
+			$url .= "#" . rawurlencode($anchor);
     }
 
 		return $url;
-	}
-
-	/**
-	 * Convert an Array to an textual array
-	 * @param Array $array
-	 * @return string
-	 */
-	public static function arrayToPhp($array) {
-		return 'array(' . (count($array) > 0 ? '"' . implode('","', $array). '"' : '') . ')';
 	}
 
 }

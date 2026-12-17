@@ -23,9 +23,10 @@ class MovieCategoryHelper {
 		$data = FileUtils::loadJson(Config::getInstance()->getCacheFolder(MEDIA_VIDEO), self::MOVIE_INDEX_FILE);
 		if(false === $data) {
 			Html::getInstance()->error("No index file");
+			$data = array();
 		}
 
-		if(is_null($id)) {
+		if(is_null($id) || !isset($data[$id])) {
 			$html = $this->getListDisplay($data);
 		} else {
 			$html = $this->getListDetailDisplay($data, $id);
@@ -54,17 +55,17 @@ class MovieCategoryHelper {
 				foreach($data["genres"] as $genre) {
 					if(!array_key_exists($genre["id"], $genres)) {
 						$genres[$genre["id"]] = array(
-								name => $genre["name"],
-								movies => array()
+								'name' => $genre["name"],
+								'movies' => array()
 						);
 					}
 
 					$p = &$genres[$genre["id"]]["movies"];
 					if(!array_key_exists($data["id"], $p)) {
 						$p[$data["id"]] = array(
-								title => $data["title"],
-								id => $fileInfo->getId(),
-								files => array()
+								'title' => $data["title"],
+								'id' => $fileInfo->getId(),
+								'files' => array()
 						);
 					}
 					$path = $fileInfo->getPath();
@@ -95,7 +96,7 @@ class MovieCategoryHelper {
 		$html .= '<div class="listcontent">';
 		$html .= '<ul class="folder_items">';
 		foreach ($genres as $id => $name) {
-			$lib = $name . " (".count($data[$id]["movies"]).")";
+			$lib = h($name) . " (".count($data[$id]["movies"]).")";
 			$html .= '<li><div class="separator"></div>' . Utils::getLink(Utils::getUrl(Config::get('INDEX_FILE'),	array(ActionResolver::ARGS_ACTION => ACTION_SHOW_CATEGORIES, ActionResolver::ARGS_ID => $id)), $lib). '</li>';
 		}
 		$html .= "</ul>";
@@ -115,7 +116,7 @@ class MovieCategoryHelper {
 		$html = '';
 		$html .= '<div class="listcontent">';
 		$html .= '<ul class="folder_items">';
-		$html .= '  <li style="text-align:center;font-weight:bold;">'.$data[$categoryId]["name"].'</li>';
+		$html .= '  <li style="text-align:center;font-weight:bold;">'.h($data[$categoryId]["name"]).'</li>';
 		$html .= "</ul>";
 		$html .= "<div class='h10'></div>";
 

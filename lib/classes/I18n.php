@@ -78,7 +78,7 @@ class I18n {
 		// Remplacement des valeurs
 		if(!is_null($params)) {
 			foreach($params as $param => $value) {
-				$text = preg_replace("/\\$\{" . $param . "\}/", $value, $text);
+				$text = str_replace('${' . $param . '}', (string) $value, $text);
 			}
 		}
 

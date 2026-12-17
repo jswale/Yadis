@@ -55,7 +55,7 @@ class ActionResolver {
 	 * @param string $key
 	 */
 	public function getKey($key) {
-		return $this->_display[$key];
+		return $this->_display[$key] ?? null;
 	}
 
 	/**
@@ -139,11 +139,14 @@ class ActionResolver {
 				return false;
 			}
 		} else {
-			$this->setKey(self::KEY_MEDIA, $_REQUEST[self::ARGS_MEDIA], self::ARGS_MEDIA);
+			$media = $_REQUEST[self::ARGS_MEDIA] === MEDIA_SERIE ? MEDIA_SERIE : MEDIA_VIDEO;
+			$this->setKey(self::KEY_MEDIA, $media, self::ARGS_MEDIA);
 		}
 
 		// Choix du pid
-		if(!isset($_REQUEST[self::ARGS_PATH_ID])) {
+		$paths = Config::getInstance()->getDataFolder($this->getKey(self::KEY_MEDIA));
+		$pid = $_REQUEST[self::ARGS_PATH_ID] ?? null;
+		if(is_null($pid) || !ctype_digit($pid) || !isset($paths[$pid])) {
 			// Choix automatique
 			if(count(Config::getInstance()->getDataFolder($this->getKey(self::KEY_MEDIA))) == 1) {
 				$this->setKey(self::KEY_PARAM_PID, 0, self::ARGS_PATH_ID);
@@ -153,11 +156,12 @@ class ActionResolver {
 				return false;
 			}
 		} else {
-			$this->setKey(self::KEY_PARAM_PID, $_REQUEST[self::ARGS_PATH_ID], self::ARGS_PATH_ID);
+			$this->setKey(self::KEY_PARAM_PID, (int) $pid, self::ARGS_PATH_ID);
 		}
 
 		// Navigation actuelle
-		$this->setKey(self::KEY_PATH, isset($_REQUEST[self::ARGS_PATH]) ? $_REQUEST[self::ARGS_PATH] : DIRECTORY_SEPARATOR, self::ARGS_PATH);
+		$path = $_REQUEST[self::ARGS_PATH] ?? DIRECTORY_SEPARATOR;
+		$this->setKey(self::KEY_PATH, Utils::isSafePath($path) ? $path : DIRECTORY_SEPARATOR, self::ARGS_PATH);
 		$this->setKey(self::KEY_ROOT, Config::getInstance()->getDataFolder($this->getKey(self::KEY_MEDIA), $this->getKey(self::KEY_PARAM_PID)));
 		$this->setKey(self::KEY_FULL_PATH, $this->getKey(self::KEY_ROOT) . $this->getKey(self::KEY_PATH));
 
@@ -180,11 +184,22 @@ class ActionResolver {
 			$this->setKey(self::KEY_FILE, $fileInfo);
 		}
 
+		$action = $_REQUEST[self::ARGS_ACTION];
+		$needsFile = array(ACTION_CHOOSE, ACTION_DISCONNECT, ACTION_REFRESH, ACTION_REFRESH_CODEC, ACTION_DETAIL,
+				ACTION_DETAIL_SEARCH, ACTION_DETAIL_CHOOSE, ACTION_DETAIL_SWITCH_VIEWED);
+		if(is_null($fileInfo) && in_array($action, $needsFile)) {
+			return;
+		}
+		// Source id ends up in a TMDb URL
+		$sourceId = $_REQUEST[self::ARGS_SOURCE_ID] ?? '';
+		if(in_array($action, array(ACTION_CHOOSE, ACTION_REFRESH)) && !ctype_digit($sourceId)) {
+			return;
+		}
+
 		// Traitement des actions
-		// 		die($_REQUEST[self::ARGS_ACTION]);
-		switch ($_REQUEST[self::ARGS_ACTION]) {
+		switch ($action) {
 			case ACTION_CHOOSE:
-				MovieHelper::getInstance()->saveMovie($fileInfo, $_REQUEST[self::ARGS_SOURCE_ID]);
+				MovieHelper::getInstance()->saveMovie($fileInfo, $sourceId);
 				Utils::jump(Config::get('INDEX_FILE'),  array_merge(ActionResolver::getInstance()->getUrlArgs(), array(ActionResolver::ARGS_ACTION => ACTION_DETAIL), $fileInfo->getUrlArgs()));
 				break;
 
@@ -195,7 +210,7 @@ class ActionResolver {
 
 			case ACTION_REFRESH:
 				FileUtils::removeDirectory(MovieHelper::getInstance()->getCachedPath($fileInfo));
-				MovieHelper::getInstance()->saveMovie($fileInfo, $_REQUEST[self::ARGS_SOURCE_ID]);
+				MovieHelper::getInstance()->saveMovie($fileInfo, $sourceId);
 				break;
 
 			case ACTION_REFRESH_CODEC:
@@ -208,7 +223,7 @@ class ActionResolver {
 
 			case ACTION_DETAIL_SEARCH:
 				$this->setKey(self::KEY_MODE, DISPLAY_DETAIL_SEARCH);
-				$this->setKey(self::KEY_SEARCH_VALUE, $_REQUEST[self::ARGS_SEARCH_VALUE]);
+				$this->setKey(self::KEY_SEARCH_VALUE, $_REQUEST[self::ARGS_SEARCH_VALUE] ?? null);
 				break;
 
 			case ACTION_DETAIL_CHOOSE:
@@ -217,7 +232,10 @@ class ActionResolver {
 
 			case ACTION_CONFIG_SAVE:
 				$this->setKey(self::KEY_MODE, DISPLAY_CONFIG);
-				$errors = Config::getInstance()->saveConfig($_REQUEST["I18N_LNG"], $_REQUEST["TMDB_API_KEY"], $_REQUEST["FFMPEG_BINARY"], $_REQUEST["DATA_VIDEO_PATHS"], 'on' == $_REQUEST["JS_BACKDROP_SWITCH"]);
+				if('POST' !== $_SERVER['REQUEST_METHOD']) {
+					break;
+				}
+				$errors = Config::getInstance()->saveConfig($_REQUEST["I18N_LNG"] ?? '', $_REQUEST["TMDB_API_KEY"] ?? '', $_REQUEST["FFMPEG_BINARY"] ?? '', $_REQUEST["DATA_VIDEO_PATHS"] ?? '', isset($_REQUEST["JS_BACKDROP_SWITCH"]), $_REQUEST["ADMIN_PASSWORD"] ?? '');
 				if(is_null($errors)) {
 					Utils::jump(Config::get('INDEX_FILE'),  array(ActionResolver::ARGS_ACTION => ACTION_CONFIG));
 				} else {
@@ -235,8 +253,8 @@ class ActionResolver {
 
 			case ACTION_DETAIL_SWITCH_VIEWED:
 				MovieHelper::getInstance()->switchViewed($fileInfo);
-				if($_REQUEST[ActionResolver::ARGS_STAY_IN_FOLDER]) {
-					Utils::jump(Config::get('INDEX_FILE'), ActionResolver::getInstance()->getUrlArgs(), $_REQUEST[self::ARGS_ANCHOR]);
+				if(!empty($_REQUEST[ActionResolver::ARGS_STAY_IN_FOLDER])) {
+					Utils::jump(Config::get('INDEX_FILE'), ActionResolver::getInstance()->getUrlArgs(), $_REQUEST[self::ARGS_ANCHOR] ?? null);
 				} else {
 					$this->setKey(self::KEY_MODE, DISPLAY_DETAIL);
 				}
@@ -252,7 +270,8 @@ class ActionResolver {
 				break;
 
 			case ACTION_SHOW_CATEGORIES:
-				$this->setKey(self::KEY_ID, $_REQUEST[self::ARGS_ID]);
+				$id = $_REQUEST[self::ARGS_ID] ?? '';
+				$this->setKey(self::KEY_ID, ctype_digit($id) ? $id : null);
 				$this->setKey(self::KEY_MODE, DISPLAY_CATEGORIES);
 				break;
 
@@ -281,17 +300,14 @@ class ActionResolver {
 		// Display
 		switch ($this->getKey(ActionResolver::KEY_MODE)) {
 			case DISPLAY_MEDIA_CHOOSE:
-			default:
 				$html->append($mediaHelper->getChooseDisplay());
 				break;
 
 			case DISPLAY_FOLDER_CHOOSE:
-			default:
 				$html->append($mediaHelper->getFolderChooseDisplay($this->getKey(ActionResolver::KEY_MEDIA)));
 				break;
 
 			case DISPLAY_FOLDER:
-			default:
 				$html->append($folderHelper->getFolderDisplay());
 				break;
 

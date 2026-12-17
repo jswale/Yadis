@@ -114,7 +114,7 @@ class Html {
 		if(ActionResolver::getInstance()->getKey(ActionResolver::KEY_FILE)) {
 			$fileInfo = ActionResolver::getInstance()->getKey(ActionResolver::KEY_FILE);
 			$infos = pathinfo($fileInfo->getName());
-			array_push($title, $infos["filename"]);
+			array_push($title, h($infos["filename"]));
 		}
 
 		return TplManager::format("header", array(
@@ -158,12 +158,12 @@ class Html {
 		if(isset($pid)) {
 			array_push($levels, array(
 					"url" => Utils::getUrl(Config::get('INDEX_FILE'), array(ActionResolver::ARGS_MEDIA => $media, ActionResolver::ARGS_PATH_ID => $pid)),
-					"name" => basename(Config::getInstance()->getDataFolder($media, $pid))
+					"name" => h(basename(Config::getInstance()->getDataFolder($media, $pid)))
 			));
 		}
 
 		// Path
-		$folders = explode(DIRECTORY_SEPARATOR, ActionResolver::getInstance()->getKey(ActionResolver::KEY_PATH));
+		$folders = explode(DIRECTORY_SEPARATOR, (string) ActionResolver::getInstance()->getKey(ActionResolver::KEY_PATH));
 		array_shift($folders);
 		array_pop($folders);
 
@@ -172,7 +172,7 @@ class Html {
 			$current .= DIRECTORY_SEPARATOR . $folder;
 			array_push($levels, array(
 					"url" => Utils::getUrl(Config::get('INDEX_FILE'), array_merge(ActionResolver::getInstance()->getUrlArgs(), array(ActionResolver::ARGS_PATH => $current . DIRECTORY_SEPARATOR))),
-					"name" => $folder
+					"name" => h($folder)
 			));
 		}
 
@@ -184,7 +184,7 @@ class Html {
 		$fileInfo = ActionResolver::getInstance()->getKey(ActionResolver::KEY_FILE);
 		if(!is_null($fileInfo)) {
 			array_push($levels, array(
-					"name" => '<b>' . $fileInfo->getName() . '</b>'
+					"name" => '<b>' . h($fileInfo->getName()) . '</b>'
 			));
 		}
 
